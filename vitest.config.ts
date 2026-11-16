@@ -1,11 +1,15 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: 'jsdom',
+    include: ["tests/**/*.test.{ts,tsx}"],
+    environment: "jsdom",
     globals: true,
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: ["./tests/setup.ts"],
     restoreMocks: true,
-    coverage: { reporter: ['text', 'lcov'], include: ['src/**/*.{ts,tsx}', 'dev-proxy.ts'] },
+    coverage: {
+      reporter: ["text", "lcov"],
+      include: ["src/**/*.{ts,tsx}", "dev-proxy.ts"],
+    },
   },
 });

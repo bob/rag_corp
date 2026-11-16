@@ -1,31 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, isPending } from './api';
-import type { DocumentList, Filters, Operation } from './api';
-import { asError } from './shared';
+import { useEffect, useRef, useState } from "react";
+import { api, ApiError, isPending } from "./api";
+import type { DocumentList, Filters, Operation } from "./api";
+import { asError } from "./shared";
 
-async function checkPending(ids: Set<string>, list: DocumentList, signal: AbortSignal) {
+async function checkPending(
+  ids: Set<string>,
+  list: DocumentList,
+  signal: AbortSignal,
+) {
+  const tracked = new Set(ids);
   for (const document of list.items) {
-    if (isPending(document.status)) ids.add(document.id);
-    else ids.delete(document.id);
+    if (isPending(document.status)) tracked.add(document.id);
+    else tracked.delete(document.id);
   }
-  const visible = new Set(list.items.map(document => document.id));
-  for (const id of ids) {
+  const visible = new Set(list.items.map((document) => document.id));
+  for (const id of tracked) {
     if (visible.has(id)) continue;
     try {
       const result = await api.document(id, signal);
-      if (!isPending(result.document.status)) ids.delete(id);
+      if (!isPending(result.document.status)) tracked.delete(id);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) ids.delete(id);
+      if (error instanceof ApiError && error.status === 404) tracked.delete(id);
       else throw error;
     }
   }
+  return tracked;
 }
 
 export function useDocuments(filters: Filters) {
   const [data, setData] = useState<DocumentList | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refresh, setRefresh] = useState(0);
+  const [refresh, setRefresh] = useState(false);
   const pending = useRef(new Set<string>());
 
   useEffect(() => {
@@ -37,8 +43,13 @@ export function useDocuments(filters: Filters) {
     async function load() {
       try {
         const next = await api.documents(filters, controller.signal);
-        await checkPending(pending.current, next, controller.signal);
+        const tracked = await checkPending(
+          pending.current,
+          next,
+          controller.signal,
+        );
         if (controller.signal.aborted) return;
+        pending.current = tracked;
         setData(next);
         if (pending.current.size) timer = setTimeout(load, 2500);
       } catch (cause) {
@@ -48,12 +59,16 @@ export function useDocuments(filters: Filters) {
       }
     }
     void load();
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [filters, refresh]);
 
   function reload(operation?: Operation) {
-    if (operation && isPending(operation.status)) pending.current.add(operation.document_id);
-    setRefresh(value => value + 1);
+    if (operation && isPending(operation.status))
+      pending.current.add(operation.document_id);
+    setRefresh((value) => !value);
   }
   return { data, error, loading, reload };
 }
