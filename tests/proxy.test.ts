@@ -107,3 +107,12 @@ it("allows same-origin browser requests and rejects cross-origin writes", () => 
     }).next,
   ).toBe(true);
 });
+
+it("uses the configured production source path with n8n's webhook ID", () => {
+  const proxy = createProxy({
+    N8N_SOURCE_PATH: "/webhook/source-webhook-id/rag/sources",
+  });
+  expect(proxy["^/api/sources/"].rewrite?.("/api/sources/chunk-id?view=full")).toBe(
+    "/webhook/source-webhook-id/rag/sources/chunk-id?view=full",
+  );
+});

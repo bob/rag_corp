@@ -30,7 +30,10 @@ export function createProxy(
     "^/api/sources/": {
       ...common,
       rewrite: (path) =>
-        path.replace(/^\/api\/sources\//, "/webhook/rag/sources/"),
+        path.replace(
+          /^\/api\/sources/,
+          env.N8N_SOURCE_PATH || "/webhook/rag/sources",
+        ),
     },
   };
   if (env.N8N_CHAT_PATH) {

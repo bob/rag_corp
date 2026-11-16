@@ -22,3 +22,12 @@
 - Final mutation analysis before formatting: 123 killed / 125 sites, no uncovered sites. The two survivors only change the initial values of the loading flag (immediately set by the mount effect) and the refresh toggle; their mounted behavior is equivalent. No artificial tests were added to assert these invisible implementation choices. The temporary worker adapter and analysis tools are outside the application.
 - Formatted the new TypeScript/TSX/CSS files with Prettier without adding a runtime or development dependency, then reran tests, TypeScript/build, crapper and dryer. Verified that the webhook secret is absent from the compiled assets and ignored by Git.
 - Final behavioral suite: 47 passing tests. Production build and Chrome desktop/mobile checks passed. No claim is made about live n8n operations or model quality.
+
+## Source-link routing fix — 2026-11-16
+
+- Inspected the current published Chat and Source workflows after the user reported a broken citation. Source was already active; its production URL contains the webhook UUID before `rag/sources/:chunkId`, while Chat's Final Answer still linked directly to the unprefixed API path.
+- Confirmed with read-only GET requests that the old path returns a registration 404 and the actual production path returns the requested source with HTTP 200. No workflow was modified or published.
+- Pulled `main` with `--ff-only` and confirmed a clean working tree. Added a regression test first; it failed because the source proxy ignored a configured production path.
+- Added the single `N8N_SOURCE_PATH` override to the proxy and environment example. Configured the verified path in ignored local `.env` while preserving all other values. Documented copying Production URL and the one-line Final Answer change to `/sources/<chunkId>`.
+- Verified the running Vite proxy returns HTTP 200 for the cited chunk and the actual application API client accepts the live JSON schema. The React source route also serves HTTP 200. The n8n citation change remains for the user to apply and publish; existing chat messages retain their original links.
+- All 48 tests and the TypeScript/production build passed. Crapper reported maximum 7.2 for the changed proxy; dryer found no candidates at 0.8. Targeted mutation testing killed the new route-fallback mutation (1/1). `git diff --check` passed. Only the active Git worktree exists.

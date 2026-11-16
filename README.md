@@ -28,6 +28,7 @@ npm run dev
 | `N8N_ORIGIN` | По умолчанию `http://localhost:5680` |
 | `RAG_WEBHOOK_KEY` | Существующий локальный секрет admin Webhook |
 | `N8N_CHAT_PATH` | Точный path production Chat URL, например `/webhook/<id>/chat` |
+| `N8N_SOURCE_PATH` | Production path Source Webhook без `/:chunkId` и завершающего `/`, например `/webhook/<webhookId>/rag/sources`. По умолчанию `/webhook/rag/sources` |
 
 Не использовать `VITE_*` для секретов. Proxy добавляет `X-RAG-Local-Key` только к admin-запросам. В браузере используются относительные `/api/...`, `X-Requested-With: RAG-Frontend` и same-origin cookies. Dev server слушает только localhost на фиксированном порту 5173; изменяющие запросы проверяются на origin и frontend header. `.env` и локальные skills исключены из Git.
 
@@ -50,7 +51,7 @@ npm run dev
 
 Сортировка: `sort` принимает `uploaded_at` или `title`; `order` — `asc` или `desc`. Это конкретизация требования сортировки из общего плана. В текущей инструкции List SQL сортировка пока зафиксирована по uploaded_at DESC: для работы всех вариантов серверу потребуется поддержать эти параметры по разрешённому списку до LIMIT/OFFSET. Frontend не сортирует отдельную страницу, выдавая её за весь набор.
 
-Dev proxy отображает `/api/admin/*` → `/webhook/rag/admin/*`, `/api/sources/*` → `/webhook/rag/sources/*` и `/api/chat` → `N8N_CHAT_PATH`.
+Dev proxy отображает `/api/admin/*` → `/webhook/rag/admin/*`, `/api/sources/<chunkId>` → `N8N_SOURCE_PATH/<chunkId>` и `/api/chat` → `N8N_CHAT_PATH`. У динамического Source Webhook n8n добавляет UUID ноды перед `rag/sources/:chunkId`: копировать адрес из поля **Production URL**, а не составлять его только из поля Path. После изменения `.env` перезапустить `npm run dev`.
 
 ## Подключение n8n и публикация
 
@@ -62,6 +63,14 @@ Dev proxy отображает `/api/admin/*` → `/webhook/rag/admin/*`, `/api/
 4. Для production собрать `npm run build`, раздавать `dist/` через Nginx с SPA fallback на `index.html`; `/api/*` проксировать отдельно, без HTML fallback. Защитить `/admin/*` и `/api/admin/*` через запланированный oauth2-proxy. API должен возвращать 401/403 при отсутствии доступа; интерфейс предлагает `/oauth2/start?rd=%2Fadmin%2Fdocuments`.
 
 `npm run preview` показывает только статическую сборку. Dev secret/proxy не заменяют production OAuth. Развёртывание Nginx, Google-входа и AWS в эту реализацию не входит.
+
+Для существующей ноды `RAG 10 Chat → Final Answer` строка формирования ссылки:
+
+```js
+const link = s => '/sources/' + s.chunk_id;
+```
+
+После публикации изменения отправить вопрос снова: ссылки в уже полученных ответах не изменятся. Страница React загружает JSON через `/api/sources/<chunkId>`; прямой webhook URL предназначен для API, а не для просмотра источника пользователем.
 
 ## Проверки
 
