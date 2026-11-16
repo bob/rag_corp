@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.metrics/
+target/
+.env
+.env.*
+!.env.example
+.agents/
+.DS_Store
+*.local
